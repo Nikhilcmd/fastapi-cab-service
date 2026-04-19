@@ -1,0 +1,48 @@
+# Cab Hailing Service API
+
+A FastAPI-based backend for a cab hailing service, similar to Uber/Ola. The system supports user and driver registration with OTP verification, JWT-based role access control, a full ride lifecycle, and background task processing.
+
+## Tech Stack
+
+- **FastAPI** — web framework
+- **PostgreSQL** — primary database
+- **Alembic** — database migrations
+- **Redis** — temporary storage for OTP and session data during verification
+- **Celery** — background task queue for delayed driver profile deletion
+- **JWT** — authentication and role-based access control
+- **Docker / Docker Compose** — containerization
+
+## How to Run
+
+```bash
+docker compose up --build
+```
+
+Run migrations inside the container:
+
+```bash
+docker exec back_end alembic upgrade head
+```
+
+## API Endpoints
+
+| Method | Path | Description | Auth |
+|--------|------|-------------|------|
+| POST | /register | Register user, generates OTP stored in Redis | None |
+| POST | /verify-otp | Verify OTP, moves user data from Redis to DB | None |
+| POST | /login | Takes mobile number, generates login OTP | None |
+| POST | /login-verify | Verifies login OTP, returns JWT token | None |
+| POST | /driver-reg | Submit driver registration request | User |
+| GET | /admin/drivers/pending | List all pending driver requests | Admin |
+| PATCH | /admin/drivers/{driver_id}/status | Approve or reject a driver | Admin |
+| POST | /ride-booking | Book a ride | User/Driver |
+| PATCH | /ride-accept/{ride_id} | Accept or cancel a ride | Driver |
+| PATCH | /ride-start/{ride_id} | Mark accepted ride as started | Driver |
+| PATCH | /ride-complete/{ride_id} | Mark started ride as complete | Driver |
+| PATCH | /ride-usercancel/{ride_id} | Cancel ride while requested or accepted | User |
+
+## Notes
+
+- Rejected driver profiles are automatically deleted after 3 minutes via Celery
+- OTP expires after 3 minutes
+- In production, OTPs would be sent via SMS — currently returned in API response for development

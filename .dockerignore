@@ -1,0 +1,4 @@
+.venv
+.env
+test_accounts.py
+.pytest_cache
